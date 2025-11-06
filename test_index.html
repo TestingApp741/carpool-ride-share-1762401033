@@ -1,0 +1,243 @@
+<header>
+  <h1>Carpool App Backend Smoke Test</h1>
+  <p>Quickly verify backend API endpoints and frontend integration.</p>
+</header>
+<main>
+  <section aria-labelledby="api-tests-heading">
+    <h2 id="api-tests-heading">API Endpoint Tests</h2>
+    <ul id="test-list" role="list">
+      <li>
+        <button type="button" data-endpoint="/api/status" aria-describedby="desc-status" class="test-btn">Check Server Status</button>
+        <p id="desc-status" class="sr-only">Fetches server health status</p>
+        <pre aria-live="polite" class="result" id="result-status"></pre>
+      </li>
+      <li>
+        <button type="button" data-endpoint="/api/users" aria-describedby="desc-users" class="test-btn">Fetch User List</button>
+        <p id="desc-users" class="sr-only">Retrieves a list of registered users</p>
+        <pre aria-live="polite" class="result" id="result-users"></pre>
+      </li>
+      <li>
+        <button type="button" data-endpoint="/api/carpools" aria-describedby="desc-carpools" class="test-btn">Fetch Carpool Groups</button>
+        <p id="desc-carpools" class="sr-only">Retrieves available carpool groups</p>
+        <pre aria-live="polite" class="result" id="result-carpools"></pre>
+      </li>
+    </ul>
+    <button type="button" id="run-all" aria-label="Run all API tests">Run All Tests</button>
+  </section>
+  <section aria-live="polite" aria-atomic="true" id="global-message" role="status" class="visually-hidden"></section>
+</main>
+<style>
+  :root {
+    --color-primary: #005a9c;
+    --color-success: #2e7d32;
+    --color-error: #c62828;
+    --color-bg: #f9f9f9;
+    --color-text: #222;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+      Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-size: 1.75rem;
+    margin: 0 0 0.25rem 0;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+  main {
+    width: 100%;
+    max-width: 480px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+    padding: 1rem 1.5rem 2rem 1.5rem;
+  }
+  #test-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem 0;
+  }
+  #test-list li {
+    margin-bottom: 1rem;
+  }
+  .test-btn {
+    background-color: var(--color-primary);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out;
+  }
+  .test-btn:hover,
+  .test-btn:focus {
+    background-color: #004080;
+    outline: none;
+  }
+  .test-btn:disabled {
+    background-color: #a0a0a0;
+    cursor: not-allowed;
+  }
+  pre.result {
+    background-color: #f0f0f0;
+    border-radius: 4px;
+    padding: 0.5rem;
+    margin-top: 0.5rem;
+    max-height: 150px;
+    overflow: auto;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  #run-all {
+    background-color: var(--color-success);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.25rem;
+    font-size: 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    width: 100%;
+    transition: background-color 0.2s ease-in-out;
+  }
+  #run-all:hover,
+  #run-all:focus {
+    background-color: #1b5e20;
+    outline: none;
+  }
+  #run-all:disabled {
+    background-color: #a0a0a0;
+    cursor: not-allowed;
+  }
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    border: 0 !important;
+  }
+</style>
+<script>
+  (() => {
+    const testButtons = document.querySelectorAll('.test-btn');
+    const runAllBtn = document.getElementById('run-all');
+    const globalMessage = document.getElementById('global-message');
+
+    // Utility: safely stringify JSON or fallback to string
+    function safeStringify(data) {
+      try {
+        return JSON.stringify(data, null, 2);
+      } catch {
+        return String(data);
+      }
+    }
+
+    // Display global status messages
+    function setGlobalMessage(message, type = 'info') {
+      globalMessage.textContent = message;
+      globalMessage.className = '';
+      if (type === 'error') {
+        globalMessage.style.color = 'var(--color-error)';
+        globalMessage.classList.remove('visually-hidden');
+      } else if (type === 'success') {
+        globalMessage.style.color = 'var(--color-success)';
+        globalMessage.classList.remove('visually-hidden');
+      } else {
+        globalMessage.style.color = 'inherit';
+        globalMessage.classList.remove('visually-hidden');
+      }
+    }
+
+    // Clear global message
+    function clearGlobalMessage() {
+      globalMessage.textContent = '';
+      globalMessage.classList.add('visually-hidden');
+    }
+
+    // Disable or enable all test buttons and run all button
+    function setButtonsDisabled(disabled) {
+      testButtons.forEach(btn => (btn.disabled = disabled));
+      runAllBtn.disabled = disabled;
+    }
+
+    // Fetch and display result for a single test button
+    async function runTest(button) {
+      const endpoint = button.getAttribute('data-endpoint');
+      const resultEl = document.getElementById('result-' + endpoint.split('/').pop());
+      if (!resultEl) return;
+
+      resultEl.textContent = 'Loading...';
+      button.disabled = true;
+      setGlobalMessage(`Testing ${endpoint}...`);
+
+      try {
+        const response = await fetch(endpoint, {cache: 'no-store'});
+        if (!response.ok) {
+          const errorText = await response.text();
+          resultEl.textContent = `Error ${response.status}: ${errorText}`;
+          setGlobalMessage(`Test failed for ${endpoint}`, 'error');
+          return false;
+        }
+        const contentType = response.headers.get('content-type') || '';
+        let data;
+        if (contentType.includes('application/json')) {
+          data = await response.json();
+          resultEl.textContent = safeStringify(data);
+        } else {
+          data = await response.text();
+          resultEl.textContent = data;
+        }
+        setGlobalMessage(`Test succeeded for ${endpoint}`, 'success');
+        return true;
+      } catch (error) {
+        resultEl.textContent = `Fetch error: ${error.message}`;
+        setGlobalMessage(`Test failed for ${endpoint}`, 'error');
+        return false;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    // Run all tests sequentially
+    async function runAllTests() {
+      clearGlobalMessage();
+      setButtonsDisabled(true);
+      let allPassed = true;
+      for (const btn of testButtons) {
+        const passed = await runTest(btn);
+        if (!passed) allPassed = false;
+      }
+      setButtonsDisabled(false);
+      setGlobalMessage(allPassed ? 'All tests passed successfully.' : 'Some tests failed.', allPassed ? 'success' : 'error');
+    }
+
+    // Attach event listeners
+    testButtons.forEach(button => {
+      button.addEventListener('click', () => runTest(button));
+    });
+    runAllBtn.addEventListener('click', runAllTests);
+
+    // Initial clear of global message
+    clearGlobalMessage();
+  })();
+</script>
